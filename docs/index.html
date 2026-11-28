@@ -21,9 +21,13 @@
     <button type="button" id="dice" title="Random seed" aria-label="Random seed"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.7" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.7" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.7" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.7" fill="currentColor"/></svg></button>
     <button type="submit" id="go">Go</button>
   </form>
-  <div id="chips"></div>
+  <div id="dims" role="tablist" aria-label="Dimension">
+    <button data-dim="0" class="on"><i style="background:#6fbf3f"></i>Overworld</button>
+    <button data-dim="-1"><i style="background:#c8443a"></i>Nether</button>
+    <button data-dim="1"><i style="background:#b9a6e0"></i>The End</button>
+  </div>
 </header>
-<div id="readout"><span id="coords">0, 0</span><span id="biome"></span></div>
+<div id="readout"><span id="coords">0, 0</span><span id="other"></span><span id="biome"></span></div>
 <div id="fabs">
   <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
@@ -32,13 +36,11 @@
 </div>
 <div id="pop" hidden></div>
 <section id="sheet">
-  <div id="panel" hidden>
-    <div id="tabs"><button class="on" data-tab="find">Find nearest</button><button data-tab="sum">Seed summary</button></div>
-    <div id="hlrow"><select id="hlsel" aria-label="Highlight biome"><option value="-1">Highlight biome: off</option></select></div>
+  <div id="panel">
+    <div id="tabs"><button class="on" data-tab="layers">Layers</button><button data-tab="bio">Biomes</button><button data-tab="find">Find</button><button data-tab="sum">Info</button><button id="collapse" aria-label="Show or hide panel" title="Show or hide panel"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div id="pbody"></div>
     <select id="fbsel" hidden></select>
   </div>
-  <button id="sheetbtn"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg> Find nearest &amp; summary</button>
 </section>
 <div id="toast" hidden></div>
 <script type="module" src="app.js"></script>

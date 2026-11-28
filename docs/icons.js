@@ -18,6 +18,15 @@ const G = {
   ruin(c) { c.fillStyle = W; c.fillRect(-8, -1, 4.2, 10); c.fillRect(-1.8, -6, 4.2, 15); c.fillRect(4.5, 2, 4, 7); c.fillStyle = "#1f4d73"; c.fillRect(-8, -1, 4.2, 1.8); c.fillRect(4.5, 2, 4, 1.8); },
   treasure(c) { c.fillStyle = W; rr(c, -8, -4, 16, 12, 2); c.fill(); c.beginPath(); c.arc(0, -4, 8, Math.PI, 0); c.fill(); c.fillStyle = "#7a4a12"; c.fillRect(-8, -1, 16, 1.6); c.fillRect(-1.6, -2, 3.2, 5); },
   well(c) { c.fillStyle = W; rr(c, -8, -2, 16, 10, 2); c.fill(); c.fillStyle = "#3b93c9"; c.fillRect(-5, 0, 10, 4); c.fillStyle = W; c.fillRect(-8, -8, 2.4, 7); c.fillRect(5.6, -8, 2.4, 7); c.fillRect(-8, -9, 16, 2.4); },
+  fortress(c) { c.fillStyle = "#c9a0a0"; c.fillRect(-8, -1, 16, 9); c.fillRect(-8, -7, 4, 6); c.fillRect(-2, -7, 4, 6); c.fillRect(4, -7, 4, 6); c.fillStyle = "#3a1416"; c.fillRect(-1.6, 3, 3.2, 5); c.fillRect(-6, 1, 2.4, 2.4); c.fillRect(3.6, 1, 2.4, 2.4); },
+  bastion(c) { c.fillStyle = W; c.beginPath(); c.moveTo(-8, 8); c.lineTo(-8, -3); c.lineTo(-4, -8); c.lineTo(4, -8); c.lineTo(8, -3); c.lineTo(8, 8); c.closePath(); c.fill(); c.fillStyle = "#2a2430"; c.fillRect(-5.5, -3, 11, 11); c.fillStyle = "#f5c542"; c.fillRect(-2.4, 0, 4.8, 4.8); },
+  endcity(c) { c.fillStyle = "#e6d9ff"; c.fillRect(-4, -3, 8, 12); c.fillRect(-7, 3, 14, 6); c.fillRect(-5.5, -8, 11, 5.5); c.fillStyle = "#b46be0"; c.fillRect(-3, -6.5, 6, 2.4); c.fillRect(-1.2, 5, 2.4, 4); },
+  gateway(c) { c.lineWidth = 3.2; c.strokeStyle = "#6a3f9a"; c.beginPath(); c.arc(0, 0, 6.2, 0, 7); c.stroke(); c.lineWidth = 1.6; c.strokeStyle = W; c.beginPath(); c.arc(0, 0, 6.2, 0, 7); c.stroke(); c.fillStyle = "#cfa8ff"; c.beginPath(); c.arc(0, 0, 3, 0, 7); c.fill(); },
+  exit(c) { c.fillStyle = "#14101c"; rr(c, -8.5, -2, 17, 10.5, 2); c.fill(); c.lineWidth = 1.8; c.strokeStyle = W; c.stroke(); c.fillStyle = "#7a2fd0"; c.beginPath(); c.ellipse(0, 3.5, 4.2, 2.6, 0, 0, 7); c.fill(); c.fillStyle = W; c.beginPath(); c.moveTo(0, -9.5); c.quadraticCurveTo(4.6, -4.5, 0, -1); c.quadraticCurveTo(-4.6, -4.5, 0, -9.5); c.fill(); },
+  mineshaft(c) { c.strokeStyle = W; c.lineWidth = 2.2; c.lineCap = "round"; c.beginPath(); c.moveTo(-3.4, -8); c.lineTo(-3.4, 8); c.moveTo(3.4, -8); c.lineTo(3.4, 8); c.stroke(); c.lineWidth = 2.4; c.strokeStyle = "#c58a4a"; c.beginPath(); for (const y of [-6, -1.5, 3, 7.5]) { c.moveTo(-6.6, y); c.lineTo(6.6, y); } c.stroke(); },
+  trail(c) { c.fillStyle = W; c.fillRect(-8, 5, 16, 3.5); c.fillRect(-6.5, -2, 4, 7.5); c.fillRect(2.5, -4, 4, 9.5); c.fillStyle = "#6b4a2a"; c.fillRect(-6.5, 0.2, 4, 1.4); c.fillRect(2.5, -1.6, 4, 1.4); c.fillRect(-1, 1, 3, 4.4); },
+  portal_n(c) { G.portal(c); },
+  egate(c) { G.gateway(c); },
   slime(c) { c.fillStyle = "#7dff7d"; rr(c, -7, -7, 14, 14, 3); c.fill(); c.fillStyle = "#154d15"; c.fillRect(-4, -3, 2.6, 2.6); c.fillRect(1.4, -3, 2.6, 2.6); c.fillRect(-2, 2, 4, 1.6); },
 };
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }

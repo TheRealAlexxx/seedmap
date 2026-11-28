@@ -9,7 +9,9 @@ Live: https://therealalexxx.github.io/seedmap/
 - Java Edition seeds. Versions: 26.1 / 1.21.2 and newer 1.21.x, 1.21.1, 1.20 down to 1.8
 - Biome map with terrain shading (1.18+), chunk grid when zoomed in, drag with momentum, pinch to zoom
 - Surface biomes, not cave biomes
-- Markers for villages, ruined portals, strongholds, spawn, plus outposts, mansions, monuments, temples, ancient cities, trial chambers, buried treasure, desert wells and more (toggle chips). Slime chunks as an overlay
+- Nether and End: switch dimension at the top. Nether shows fortresses, bastions and ruined portals; the End shows terrain height (void is black), End cities, outer gateways, the 20 dragon-fight gateways with their exit points, and the main island. Overworld and Nether coords convert on switch (x/8)
+- Always-open Layers panel with every toggle, labels on the map, and a Biomes tab listing what is on screen (tap to highlight)
+- Markers for villages, ruined portals, strongholds, spawn, plus outposts, mansions, monuments, temples, ancient cities, trial chambers, buried treasure, desert wells, trail ruins and mineshaft start chunks (toggle tiles). Slime chunks as an overlay
 - Find nearest: closest village, portal, stronghold and so on from the map centre, tap to fly there and pin it with a distance line and arrow
 - Find a biome: nearest chunk of a chosen biome
 - Highlight a biome on the map
@@ -25,7 +27,9 @@ Chunkbase for seed -4172144997902289642: village and ruined portal positions mat
 
 - Java 26.2 and 26.3 (26.3 adds a new forest biome and changes worldgen, so the map would be wrong there)
 - Bedrock Edition (it generates different worlds from Java)
-- Nether and End
+- Geodes, ore veins and cave-level things: cubiomes can't place them correctly, so they are left out on purpose
+- Mineshaft icons mark the start chunk only; the mineshaft type (mesa or normal) is not shown
+- Zoomed-out End shows biomes, not void, until you zoom in to about 11 blocks per pixel
 - Searching for seeds by description
 
 ## How it works
