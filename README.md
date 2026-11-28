@@ -6,16 +6,25 @@ Live: https://therealalexxx.github.io/seedmap/
 
 ## What it does
 
-- Java Edition seeds, versions 1.8 to 1.21
-- Biome map with chunk grid when zoomed in
-- Villages, ruined portals, strongholds, spawn, plus outposts, mansions, monuments, temples, ancient cities, trial chambers and more (toggle chips)
-- "Seed summary" panel: spawn biome and distance to the nearest village, ruined portal and stronghold. Handy for picking a speedrun or Manhunt seed
-- Text seeds work the same way the game does (Java string hash)
+- Java Edition seeds. Versions: 26.1 / 1.21.2 and newer 1.21.x, 1.21.1, 1.20 down to 1.8
+- Biome map with terrain shading (1.18+), chunk grid when zoomed in, drag with momentum, pinch to zoom
+- Surface biomes, not cave biomes
+- Markers for villages, ruined portals, strongholds, spawn, plus outposts, mansions, monuments, temples, ancient cities, trial chambers, buried treasure, desert wells and more (toggle chips). Slime chunks as an overlay
+- Find nearest: closest village, portal, stronghold and so on from the map centre, tap to fly there and pin it with a distance line and arrow
+- Find a biome: nearest chunk of a chosen biome
+- Highlight a biome on the map
+- "Seed summary" panel with a rough Manhunt check (spawn terrain, village, portal and stronghold distance)
+- Text seeds work like the game (Java string hash)
 - The URL hash keeps seed, version and position, so you can share a spot
+
+## Checked against
+
+Chunkbase for seed -4172144997902289642: village and ruined portal positions match, and the world spawn matches for both 1.21.1 and 26.1. Biome terrain is identical between 1.21.1, 1.21.2, 1.21.9 and 26.1 in that view.
 
 ## Not done yet
 
-- Bedrock Edition (it generates different worlds from Java, so Java seeds will not match)
+- Java 26.2 and 26.3 (26.3 adds a new forest biome and changes worldgen, so the map would be wrong there)
+- Bedrock Edition (it generates different worlds from Java)
 - Nether and End
 - Searching for seeds by description
 

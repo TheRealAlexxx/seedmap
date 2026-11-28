@@ -1,82 +1,86 @@
 import { loadEngine } from "./engine.js";
-let E = null, epoch = 0, MC = 28, palette = null;
-const TS = 64; // cells per tile edge
-const tileCache = new Map(); // not needed in worker beyond dedupe
-let queue = []; let shQueue = false; let shCount = 0; let running = false;
-
+let E = null, epoch = 0, MC = 28, seedStr = "0", role = "tile";
+const TS = 64;
 const boot = loadEngine("engine.wasm").then((e) => { E = e; });
+const structCache = new Map();
+let shActive = false, shCount = 0;
 
-const RULES = [
-  ["deep_frozen_ocean","#3b5f9e"],["deep_cold_ocean","#1f4a8a"],["deep_lukewarm_ocean","#23639c"],["deep_ocean","#1b3f7c"],
-  ["frozen_ocean","#7ba3dc"],["cold_ocean","#2f69b3"],["lukewarm_ocean","#3b93c9"],["warm_ocean","#45b4cf"],["ocean","#2f5fae"],
-  ["frozen_river","#a9d0f0"],["river","#4f94dc"],["snowy_beach","#efe9d0"],["stony_shore","#8d8d88"],["beach","#e8dba0"],
-  ["eroded_badlands","#d9822b"],["wooded_badlands","#b8683a"],["badlands","#cf7a38"],["desert","#e2c77b"],
-  ["sunflower_plains","#b4d95c"],["snowy_plains","#f0f6f8"],["plains","#9ccf5a"],["ice_spikes","#bfe6f5"],
-  ["windswept_savanna","#9b9a62"],["savanna_plateau","#a8a255"],["savanna","#bdb35a"],
-  ["flower_forest","#6aa84f"],["old_growth_birch_forest","#5c9e5f"],["birch_forest","#6fb56a"],["dark_forest","#2a5a2a"],["forest","#3f8f3a"],
-  ["snowy_taiga","#5a9a8a"],["old_growth_pine_taiga","#2f6a52"],["old_growth_spruce_taiga","#2f6a52"],["taiga","#2f7a5d"],
-  ["bamboo_jungle","#5ac43a"],["sparse_jungle","#6fbf3f"],["jungle","#2fa82f"],["mangrove_swamp","#6a5a3a"],["swamp","#4d6b4a"],
-  ["meadow","#7fcf8f"],["cherry_grove","#f2b6d0"],["grove","#a6c7b8"],["snowy_slopes","#e3eef2"],["frozen_peaks","#cfe4f0"],
-  ["jagged_peaks","#dbe4e8"],["stony_peaks","#9a9690"],["windswept_gravelly","#8a8a80"],["windswept","#7d8a6d"],
-  ["mushroom","#b57fb5"],["lush_caves","#5fd078"],["dripstone_caves","#8a6f5a"],["deep_dark","#1a2230"],["pale_garden","#a7b3a0"],
-];
-function hex(c) { const n = parseInt(c.slice(1), 16); return (255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16); }
-function ensurePalette() {
-  palette = new Uint32Array(256);
-  for (let i = 0; i < 256; i++) {
-    const c = E.color(i); const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
-    palette[i] = (255 << 24) | (b << 16) | (g << 8) | r;
-    const nm = E.name(i); const rule = RULES.find((q) => nm.includes(q[0]));
-    if (rule) palette[i] = hex(rule[1]);
+function cellStructs(kind, cx, cz) {
+  const key = kind + "|" + cx + "|" + cz; let v = structCache.get(key);
+  if (!v) { const x0 = cx * 2048, z0 = cz * 2048; v = E.structs(kind, x0, z0, x0 + 2047, z0 + 2047, 600); structCache.set(key, v); if (structCache.size > 4000) structCache.clear(); }
+  return v;
+}
+function nearest(kind, px, pz, n, maxR) {
+  const c0x = Math.floor(px / 2048), c0z = Math.floor(pz / 2048); const found = [];
+  const rmax = Math.ceil(maxR / 2048);
+  for (let r = 0; r <= rmax; r++) {
+    for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+      for (const p of cellStructs(kind, c0x + dx, c0z + dz)) found.push({ x: p[0], z: p[1], d: Math.hypot(p[0] - px, p[1] - pz) });
+    }
+    found.sort((a, b) => a.d - b.d);
+    if (found.length >= n && found[n - 1].d <= r * 2048) break;
   }
+  return found.slice(0, n).map((f) => ({ x: f.x, z: f.z, d: Math.round(f.d) }));
 }
-function tile(s, tx, tz) {
-  const b = E.biomes(s, tx * TS, tz * TS, TS, TS, 63);
-  const out = new Uint32Array(TS * TS);
-  if (b) for (let i = 0; i < b.length; i++) out[i] = palette[b[i] & 255];
-  return out;
-}
-async function pump() {
-  if (running) return; running = true;
-  while (true) {
-    const job = queue.shift();
-    if (!job) {
-      if (shQueue && shCount < 128) {
-        const p = E.shNext();
-        if (!p) { shQueue = false; }
-        else { shCount++; postMessage({ t: "sh", epoch, p }); }
-      } else break;
-    } else if (job.epoch === epoch) {
-      if (job.k === "tile") {
-        const px = tile(job.s, job.tx, job.tz);
-        postMessage({ t: "tile", epoch, s: job.s, tx: job.tx, tz: job.tz, buf: px.buffer }, [px.buffer]);
-      } else if (job.k === "structs") {
-        const x0 = job.cx * 2048, z0 = job.cz * 2048;
-        const pts = E.structs(job.kind, x0, z0, x0 + 2047, z0 + 2047, 600);
-        postMessage({ t: "structs", epoch, kind: job.kind, cx: job.cx, cz: job.cz, pts });
+function findBiome(id, px, pz, maxR) {
+  // spiral over 1024-block tiles at scale 16, pick nearest matching cell
+  const span = 1024, c0x = Math.floor(px / span), c0z = Math.floor(pz / span); let best = null;
+  const rmax = Math.ceil(maxR / span);
+  for (let r = 0; r <= rmax; r++) {
+    for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+      const tx = c0x + dx, tz = c0z + dz; const b = E.biomes(16, tx * 64, tz * 64, 64, 64, 256); if (!b) continue;
+      for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) if (b[j * 64 + i] === id) {
+        const x = (tx * 64 + i) * 16 + 8, z = (tz * 64 + j) * 16 + 8; const d = Math.hypot(x - px, z - pz);
+        if (!best || d < best.d) best = { x, z, d: Math.round(d) };
       }
     }
+    if (best && best.d <= r * span) break;
+  }
+  return best;
+}
+async function shPump() {
+  if (shActive) return; shActive = true;
+  while (shActive && shCount < 128) {
+    const e0 = epoch; const p = E.shNext();
+    if (!p) break; if (e0 !== epoch) break; shCount++; postMessage({ t: "sh", epoch, p });
     await new Promise((r) => setTimeout(r, 0));
   }
-  running = false;
+  shActive = false;
 }
 onmessage = async (ev) => {
   await boot; const m = ev.data;
   if (m.t === "seed") {
-    epoch = m.epoch; MC = m.mc; queue = [];
-    E.init(MC, BigInt(m.seed), 0); ensurePalette();
-    const sp = E.spawn();
-    postMessage({ t: "spawn", epoch, sp, names: null });
-    E.shReset(); shCount = 0; shQueue = true;
-    // summary near spawn
-    const R = 2000; const sum = {};
-    for (const k of [0, 1]) sum[k] = E.structs(k, sp[0] - R, sp[1] - R, sp[0] + R, sp[1] + R, 400);
-    postMessage({ t: "summary", epoch, sp, sum, biome: E.name(E.biomeAt(sp[0], 63, sp[1])) });
-  } else if (m.t === "want") {
-    if (m.epoch !== epoch) return;
-    queue = m.jobs.map((j) => ({ ...j, epoch }));
+    epoch = m.epoch; MC = m.mc; role = m.role; structCache.clear(); E.init(MC, BigInt(m.seed), 0);
+    if (role === "meta") {
+      const names = []; for (let i = 0; i < 256; i++) names.push(E.name(i));
+      const cols = []; for (let i = 0; i < 256; i++) cols.push(E.color(i));
+      const sp = E.spawn(); postMessage({ t: "init", epoch, sp, names, cols });
+      const R = 2000, sum = {}; for (const k of [0, 1]) sum[k] = E.structs(k, sp[0] - R, sp[1] - R, sp[0] + R, sp[1] + R, 400);
+      postMessage({ t: "summary", epoch, sp, sum, biome: E.name(E.biomeAt(sp[0], 256, sp[1])) });
+      shActive = false; shCount = 0; E.shReset(); setTimeout(shPump, 0);
+    }
+  } else if (m.t === "tile") {
+    if (m.epoch !== epoch) { postMessage({ t: "tile", epoch: m.epoch, s: m.s, tx: m.tx, tz: m.tz, skip: true }); return; }
+    const ids = new Uint8Array(TS * TS); let hs = null;
+    if (m.s === 4 && MC >= 22) {
+      const r = E.hmap(m.tx * TS - 1, m.tz * TS - 1, TS + 2, TS + 2);
+      if (r) { hs = new Float32Array(r.ys); for (let j = 0; j < TS; j++) for (let i = 0; i < TS; i++) ids[j * TS + i] = r.ids[(j + 1) * (TS + 2) + i + 1] & 255; }
+    }
+    if (!hs) { const b = E.biomes(m.s, m.tx * TS, m.tz * TS, TS, TS, 256); if (b) for (let i = 0; i < b.length; i++) ids[i] = b[i] & 255; }
+    const tr = [ids.buffer]; if (hs) tr.push(hs.buffer);
+    postMessage({ t: "tile", epoch, s: m.s, tx: m.tx, tz: m.tz, ids, hs }, tr);
+  } else if (m.t === "structs") {
+    postMessage({ t: "structs", epoch, kind: m.kind, cx: m.cx, cz: m.cz, pts: cellStructs(m.kind, m.cx, m.cz) });
+  } else if (m.t === "slime") {
+    const a = E.slime(m.cx0, m.cz0, m.w, m.h); postMessage({ t: "slime", epoch, cx0: m.cx0, cz0: m.cz0, w: m.w, h: m.h, a }, a ? [a.buffer] : []);
   } else if (m.t === "biomeAt") {
-    postMessage({ t: "biomeAt", epoch, id: m.id, x: m.x, z: m.z, name: E.name(E.biomeAt(m.x, 63, m.z)) });
+    postMessage({ t: "biomeAt", epoch, id: m.id, x: m.x, z: m.z, name: E.name(E.biomeAt(m.x, 256, m.z)) });
+  } else if (m.t === "nearest") {
+    const out = {}; for (const k of m.kinds) { out[k] = nearest(k, m.x, m.z, m.n || 1, m.maxR || 40000); postMessage({ t: "nearest", epoch, qid: m.qid, kind: k, list: out[k] }); }
+    postMessage({ t: "nearestDone", epoch, qid: m.qid });
+  } else if (m.t === "findBiome") {
+    postMessage({ t: "foundBiome", epoch, qid: m.qid, id: m.id, r: findBiome(m.id, m.x, m.z, m.maxR || 12000) });
   }
-  pump();
 };

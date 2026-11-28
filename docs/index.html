@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0f1115">
-<title>seedmap: a clean Minecraft seed map</title>
+<title>seedmap: Minecraft seed map</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -14,29 +14,33 @@
   <form id="seedform" autocomplete="off">
     <input id="seed" inputmode="text" placeholder="Seed (number or text)" spellcheck="false" aria-label="Seed">
     <select id="ver" aria-label="Version">
-      <option value="1.21">1.21</option><option value="1.20">1.20</option><option value="1.19">1.19</option>
+      <option value="1.21.3">26.1 (1.21.2+)</option><option value="1.21">1.21 - 1.21.1</option><option value="1.20">1.20</option><option value="1.19">1.19</option>
       <option value="1.18">1.18</option><option value="1.17">1.17</option><option value="1.16">1.16</option>
       <option value="1.14">1.14</option><option value="1.12">1.12</option><option value="1.8">1.8</option>
     </select>
-    <button type="button" id="dice" title="Random seed" aria-label="Random seed">&#127922;</button>
+    <button type="button" id="dice" title="Random seed" aria-label="Random seed"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.7" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.7" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.7" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.7" fill="currentColor"/></svg></button>
     <button type="submit" id="go">Go</button>
   </form>
   <div id="chips"></div>
 </header>
 <div id="readout"><span id="coords">0, 0</span><span id="biome"></span></div>
 <div id="fabs">
-  <button id="zin" aria-label="Zoom in">+</button>
-  <button id="zout" aria-label="Zoom out">&minus;</button>
-  <button id="home" aria-label="Go to spawn">&#127968;</button>
-  <button id="share" aria-label="Copy link">&#128279;</button>
+  <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  <button id="home" aria-label="Go to spawn"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  <button id="share" aria-label="Copy link"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
 </div>
 <div id="pop" hidden></div>
 <section id="sheet">
-  <button id="sheetbtn">Manhunt check</button>
-  <div id="sheetbody" hidden></div>
+  <div id="panel" hidden>
+    <div id="tabs"><button class="on" data-tab="find">Find nearest</button><button data-tab="sum">Seed summary</button></div>
+    <div id="hlrow"><select id="hlsel" aria-label="Highlight biome"><option value="-1">Highlight biome: off</option></select></div>
+    <div id="pbody"></div>
+    <select id="fbsel" hidden></select>
+  </div>
+  <button id="sheetbtn"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg> Find nearest &amp; summary</button>
 </section>
 <div id="toast" hidden></div>
-<div id="note">Java Edition only for now. Cubiomes (MIT).</div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

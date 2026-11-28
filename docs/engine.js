@@ -1,5 +1,5 @@
 // Thin wrapper around the cubiomes WebAssembly build.
-export const MC = { "1.21": 28, "1.20": 25, "1.19": 24, "1.18": 22, "1.17": 21, "1.16": 20, "1.14": 17, "1.12": 15, "1.8": 11 };
+export const MC = { "1.21.3": 28, "1.21": 26, "1.20": 25, "1.19": 24, "1.18": 22, "1.17": 21, "1.16": 20, "1.14": 17, "1.12": 15, "1.8": 11 };
 export async function loadEngine(src) {
   let mem;
   const imports = { wasi_snapshot_preview1: {
@@ -18,6 +18,12 @@ export async function loadEngine(src) {
       const p = x.sm_biomes(scale, bx, bz, w, h, scale === 1 ? y : y >> 2); if (!p) return null;
       return new Int32Array(mem.buffer, p, w * h).slice();
     },
+    hmap(bx, bz, w, h) {
+      const p = x.sm_hmap(bx, bz, w, h); if (!p) return null;
+      const ids = new Int32Array(mem.buffer, p, w * h).slice();
+      const hp = x.sm_hptr(); const ys = new Float32Array(mem.buffer, hp, w * h).slice(); return { ids, ys };
+    },
+    slime(cx0, cz0, w, h) { const p = x.sm_slime(cx0, cz0, w, h); return p ? new Uint8Array(mem.buffer, p, w * h).slice() : null; },
     name: (id) => str(x.sm_biome_name(id)),
     color: (id) => x.sm_biome_color(id),
     structs(kind, x0, z0, x1, z1, max = 2000) {

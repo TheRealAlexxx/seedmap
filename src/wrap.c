@@ -9,6 +9,7 @@ static int cur_mc = MC_1_21;
 static int cur_dim = 0;
 static uint64_t cur_seed = 0;
 static unsigned char colors[256][3];
+static SurfaceNoise sn;
 static int ready = 0;
 
 #define EXPORT __attribute__((used, visibility("default")))
@@ -19,6 +20,7 @@ EXPORT void sm_init(int mc, int lo, int hi, int dim) {
     cur_seed = ((uint64_t)(uint32_t)hi << 32) | (uint32_t)lo;
     setupGenerator(&g, mc, 0);
     applySeed(&g, dim, cur_seed);
+    initSurfaceNoise(&sn, DIM_OVERWORLD, cur_seed);
 }
 
 static int *buf = 0; static int bufcap = 0;
@@ -95,7 +97,28 @@ EXPORT int sm_structure_id(int k) {
     case 6: return Ocean_Ruin; case 7: return Shipwreck; case 8: return Monument;
     case 9: return Mansion; case 10: return Outpost; case 11: return Ancient_City;
     case 12: return Trial_Chambers; case 13: return Fortress; case 14: return Bastion;
-    case 15: return Treasure; case 16: return Mineshaft;
+    case 15: return Treasure; case 16: return Mineshaft; case 17: return Desert_Well;
     }
     return -1;
+}
+
+static float hbuf[80*80]; static int hids[80*80];
+EXPORT int *sm_hmap(int x, int z, int w, int h) {
+    if (w > 80 || h > 80) return 0;
+    if (mapApproxHeight(hbuf, hids, &g, &sn, x, z, w, h) != 0) return 0;
+    if (cur_mc >= MC_1_18) for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
+        int id = hids[j*w+i];
+        if (id == lush_caves || id == dripstone_caves || id == deep_dark) {
+            int y = (int)hbuf[j*w+i]; if (y < 64) y = 64;
+            hids[j*w+i] = getBiomeAt(&g, 4, x + i, y >> 2, z + j);
+        }
+    }
+    return hids;
+}
+EXPORT float *sm_hptr(void) { return hbuf; }
+static unsigned char slbuf[256*256];
+EXPORT unsigned char *sm_slime(int cx0, int cz0, int w, int h) {
+    if (w > 256 || h > 256) return 0;
+    for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) slbuf[j*w+i] = isSlimeChunk(cur_seed, cx0+i, cz0+j);
+    return slbuf;
 }
