@@ -9,7 +9,7 @@ static int cur_mc = MC_1_21;
 static int cur_dim = 0;
 static uint64_t cur_seed = 0;
 static unsigned char colors[256][3];
-static SurfaceNoise sn;
+static SurfaceNoise sn, snEnd;
 static int ready = 0;
 
 #define EXPORT __attribute__((used, visibility("default")))
@@ -21,6 +21,7 @@ EXPORT void sm_init(int mc, int lo, int hi, int dim) {
     setupGenerator(&g, mc, 0);
     applySeed(&g, dim, cur_seed);
     initSurfaceNoise(&sn, DIM_OVERWORLD, cur_seed);
+    if (mc >= MC_1_9) initSurfaceNoise(&snEnd, DIM_END, cur_seed);
 }
 
 static int *buf = 0; static int bufcap = 0;
@@ -47,6 +48,7 @@ EXPORT int sm_structs(int type, int x0, int z0, int x1, int z1, int maxn) {
     if (maxn * 2 > outcap) { free(out); out = malloc(maxn * 2 * sizeof(int)); outcap = maxn * 2; }
     StructureConfig sc;
     if (!getStructureConfig(type, cur_mc, &sc)) return 0;
+    if (sc.dim != cur_dim) return 0;
     int rb = sc.regionSize * 16;
     int rx0 = (int)((x0 - 0) / rb) - 1, rx1 = (int)(x1 / rb) + 1;
     int rz0 = (int)(z0 / rb) - 1, rz1 = (int)(z1 / rb) + 1;
@@ -59,6 +61,7 @@ EXPORT int sm_structs(int type, int x0, int z0, int x1, int z1, int maxn) {
             if (!getStructurePos(type, cur_mc, cur_seed, rx, rz, &p)) continue;
             if (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) continue;
             if (!isViableStructurePos(type, &g, p.x, p.z, 0)) continue;
+            if (type == End_City && !isViableEndCityTerrain(&g, &snEnd, p.x, p.z)) continue;
             if (n >= maxn) return n;
             out[2*n] = p.x; out[2*n+1] = p.z; n++;
         }
@@ -98,6 +101,7 @@ EXPORT int sm_structure_id(int k) {
     case 9: return Mansion; case 10: return Outpost; case 11: return Ancient_City;
     case 12: return Trial_Chambers; case 13: return Fortress; case 14: return Bastion;
     case 15: return Treasure; case 16: return Mineshaft; case 17: return Desert_Well;
+    case 18: return Ruined_Portal_N; case 19: return End_City; case 20: return End_Gateway; case 21: return Trail_Ruins;
     }
     return -1;
 }
@@ -121,4 +125,24 @@ EXPORT unsigned char *sm_slime(int cx0, int cz0, int w, int h) {
     if (w > 256 || h > 256) return 0;
     for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) slbuf[j*w+i] = isSlimeChunk(cur_seed, cx0+i, cz0+j);
     return slbuf;
+}
+
+EXPORT int sm_supported(int type) { StructureConfig sc; return getStructureConfig(type, cur_mc, &sc) && sc.dim == cur_dim; }
+EXPORT int sm_gateways(void) {
+    Pos src[20]; if (cur_mc <= MC_1_12) return 0;
+    if (!out || outcap < 80) { free(out); out = malloc(80*sizeof(int)); outcap = 80; }
+    getFixedEndGateways(cur_mc, cur_seed, src);
+    for (int i = 0; i < 20; i++) {
+        out[2*i] = src[i].x; out[2*i+1] = src[i].z;
+        Pos d = getLinkedGatewayPos(&g.en, &snEnd, cur_seed, src[i]);
+        out[40+2*i] = d.x; out[40+2*i+1] = d.z;
+    }
+    return 20;
+}
+static float ebuf[134*134];
+/* End surface height for a block rect at 1/scale resolution (scale 1,2,4,8...) */
+EXPORT float *sm_endheight(int x, int z, int w, int h, int scale) {
+    if (w > 134 || h > 134 || cur_mc < MC_1_9) return 0;
+    if (mapEndSurfaceHeight(ebuf, &g.en, &snEnd, x, z, w, h, scale, 0) != 0) return 0;
+    return ebuf;
 }
