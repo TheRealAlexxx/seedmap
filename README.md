@@ -30,7 +30,6 @@ Chunkbase for seed -4172144997902289642: village and ruined portal positions mat
 - Geodes, ore veins and cave-level things: cubiomes can't place them correctly, so they are left out on purpose
 - Mineshaft icons mark the start chunk only; the mineshaft type (mesa or normal) is not shown
 - Zoomed-out End shows biomes, not void, until you zoom in to about 11 blocks per pixel
-- Searching for seeds by description
 
 ## How it works
 
@@ -45,3 +44,8 @@ Structure positions are the chunk position the game picks, so they can be off by
 ## Licence
 
 MIT. cubiomes is Copyright (c) 2020 Cubitect, also MIT (see `vendor/LICENSE`).
+
+## Added in v4
+- Seeds tab: describe a seed in plain words (village next to a ruined portal near spawn). Random sampling, Java only.
+- Score tab: Manhunt score with reasons, plus a straight-line route from spawn to the nearest stronghold. The score is a heuristic: it ignores iron, lava, loot and village type. The route ignores terrain.
+- Layer toggles are saved in the share link.

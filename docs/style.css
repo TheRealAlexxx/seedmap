@@ -100,3 +100,21 @@ body.min #readout,body.min #fabs{bottom:calc(env(safe-area-inset-bottom) + 58px)
 
 .lt{min-height:52px}#tabs button{padding:9px 2px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;padding:6px 2px}.lg{display:flex;align-items:center;gap:6px;font-size:13px}.lg i{width:16px;height:16px;border-radius:4px;display:inline-block}
+
+#tabs button{font-size:13.5px;padding:9px 1px}
+.scorehead{display:flex;align-items:center;gap:14px;padding:6px 0 8px}
+.ring{width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),#2a2f3a 0);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;flex:none}
+.ring:before{content:"";position:absolute;inset:7px;background:#181b22;border-radius:50%}
+.ring b,.ring small{position:relative;line-height:1}.ring b{font-size:30px}.ring small{font-size:11px;color:var(--dim);margin-top:2px}
+.slabel{font-size:18px;font-weight:800}
+.srow2{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:7px 0}
+.srow2>div{display:flex;flex-direction:column;min-width:0}.srow2 b{font-size:14px}.srow2 span{color:var(--dim);font-size:12.5px}
+.pts{display:block;width:84px;flex:none;position:relative;height:20px;background:#0f1218;border-radius:6px;overflow:hidden;font-style:normal}
+.pts u{position:absolute;left:0;top:0;bottom:0;opacity:.55}.pts em{position:absolute;inset:0;text-align:center;font-style:normal;font-size:12px;line-height:20px;font-weight:700}
+.routebox{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:10px 0;background:#10141b}.routebox>b{display:block;margin-bottom:2px}
+.bigbtn{width:100%;background:var(--acc);color:#07140c;border:0;border-radius:10px;padding:11px;font-weight:800;font-size:15px;margin:8px 0 4px}.bigbtn.stop{background:#e0685c;color:#fff}
+#sq{width:100%;background:#0f1218;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px;font:inherit;font-size:16px;resize:none}
+.chips2{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0 2px}.chips2 button{background:#232834;color:var(--text);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:13px}
+.seedrow{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--line);color:var(--text);padding:8px 0;text-align:left}
+.sb{flex:none;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px}
+.sd{display:flex;flex-direction:column;min-width:0}.sd b{font-size:14px;font-family:ui-monospace,monospace}.sd small{color:var(--dim);font-size:12px;line-height:1.3}

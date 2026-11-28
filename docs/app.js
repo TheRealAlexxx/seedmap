@@ -1,5 +1,6 @@
 import { MC } from "./engine.js";
 import { sprite } from "./icons.js";
+import { parse, describe } from "./finder.js";
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("map"), ctx = canvas.getContext("2d");
@@ -61,6 +62,10 @@ for (let i = 0; i < 2 + nTile; i++) {
 }
 function pushIdle(w) { if (!idleTile.includes(w)) idleTile.push(w); }
 const META = pool[0], SEARCH = pool[1];
+const CALC = new Worker("worker.js", { type: "module" }); CALC.onmessage = (ev) => onMsg(CALC, ev.data);
+const SEEDW = []; for (let i = 0; i < Math.max(1, Math.min(3, cores - 2)); i++) { const w = new Worker("worker.js", { type: "module" }); w.onmessage = (ev) => onMsg(w, ev.data); SEEDW.push(w); }
+let score = null, scoreQ = 0, routeOn = false;
+const seedUI = { text: "", id: 0, running: false, results: [], tested: 0, status: "", crit: null, t0: 0 };
 
 // ---------- seed ----------
 function javaHash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0; return h; }
@@ -74,7 +79,7 @@ function randomSeed() { const a = new BigUint64Array(1); crypto.getRandomValues(
 let pendingView = null;
 function setWorld(seed, ver, keepView) {
   st.seed = seed; st.ver = ver; st.epoch++;
-  tiles.forEach((v) => v.bmp && v.bmp.close()); tiles = new Map(); inflight = new Set(); structs = new Map(); pendS = new Set(); strongholds = []; summary = null; target = null; slime = null; slimePend = false; tileQueue = []; gates = []; SUPP.all = false;
+  tiles.forEach((v) => v.bmp && v.bmp.close()); tiles = new Map(); inflight = new Set(); structs = new Map(); pendS = new Set(); strongholds = []; summary = null; target = null; slime = null; slimePend = false; tileQueue = []; gates = []; SUPP.all = false; score = null; routeOn = false; scoreQ++; CALC.postMessage({ t: "score", qid: scoreQ, seed, mc: MC[ver] });
   find.rows = {}; find.origin = null; find.biome = null;
   $("seed").value = seed; $("ver").value = ver;
   idleTile.length = 0;
@@ -136,6 +141,10 @@ function rebuildBitmaps() { for (const t of tiles.values()) { createImageBitmap(
 
 // ---------- worker messages ----------
 function onMsg(w, m) {
+  if (m.t === "score") { if (m.qid === scoreQ) { score = m.r; if (find.tab === "sum") renderPanel(); dirty = true; } return; }
+  if (m.t === "seedhit") { if (m.id === seedUI.id) { seedUI.results.push(m.r); if (seedUI.results.length >= 24) stopSeedSearch("Found 24 seeds. Press Search for more."); updateSeedResults(); } return; }
+  if (m.t === "seedprog") { if (m.id === seedUI.id) { seedUI.tested += m.n; updateSeedResults(); } return; }
+  if (m.t === "seederr") { if (m.id === seedUI.id) stopSeedSearch(m.msg); return; }
   if (m.epoch !== undefined && m.epoch !== st.epoch) { if (m.t === "tile" && !m.skip) { /* stale */ } if (m.t === "tile") { inflight.delete(`${m.s}|${m.tx}|${m.tz}`); if (w.role === "tile") { pushIdle(w); pumpTiles(); } } return; }
   switch (m.t) {
     case "init": SUPP.all = true; SUPP.set = new Set(m.supp); buildPalette(m.names, m.cols); renderPanel(); st.spawn = m.sp; if (!pendingView) { st.cx = m.sp[0]; st.cz = m.sp[1]; } rebuildBitmaps(); dirty = true; break;
@@ -241,6 +250,7 @@ function draw() {
   }
   if (st.dim === 0) { if (KBY.stronghold.on) for (const p of strongholds) mark(KBY.stronghold, p[0], p[1], "Stronghold"); if (KBY.spawn.on) mark(KBY.spawn, st.spawn[0], st.spawn[1], "World spawn"); }
   if (st.dim === 1) { if (KBY.exit.on) mark(KBY.exit, 0, 0, KBY.exit.one); if (KBY.egate.on) for (const g of gates) { mark(KBY.egate, g.x, g.z, "Dragon gateway " + g.n + " (ring)"); mark(KBY.egate, g.lx, g.lz, "Gateway " + g.n + " exit (outer island)"); } }
+  if (routeOn && score && score.route && st.dim === 0) drawRoute(score.route);
   // labels under icons, skipping any that would overlap an icon or another label
   if (st.bpp <= 16) {
     const placed = hits.map((h) => [h.sx - h.o / 2, h.sy - h.o / 2, h.o, h.o]); ctx.font = "700 11.5px system-ui"; ctx.textAlign = "center";
@@ -257,6 +267,25 @@ function draw() {
   const id = biomeIdAt(st.cx, st.cz); const cs = `${Math.round(st.cx)}, ${Math.round(st.cz)}`; if (cs !== $("coords").textContent) $("coords").textContent = cs;
   const ot = st.dim === 0 ? `Nether ${Math.round(st.cx / 8)}, ${Math.round(st.cz / 8)}` : st.dim === -1 ? `Overworld ${Math.round(st.cx * 8)}, ${Math.round(st.cz * 8)}` : ""; if (ot !== $("other").textContent) $("other").textContent = ot;
   const bn = id >= 0 ? pretty(names[id]) : ""; if (bn !== $("biome").textContent) $("biome").textContent = bn;
+}
+function drawRoute(r) {
+  ctx.save(); ctx.lineCap = "round"; ctx.lineWidth = 5;
+  for (let i = 0; i < r.s.length - 1; i++) {
+    const a = toScreen(r.s[i][0], r.s[i][1]), b = toScreen(r.s[i + 1][0], r.s[i + 1][1]); const wat = r.s[i][2] || r.s[i + 1][2];
+    ctx.strokeStyle = "#000a"; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    ctx.strokeStyle = wat ? "#4fb3ff" : "#ffd24a"; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  }
+  ctx.font = "700 12px system-ui"; ctx.textAlign = "center"; const n = r.s.length - 1;
+  for (let i = 10; i < n - 3; i += 10) { const [x, y] = toScreen(r.s[i][0], r.s[i][1]); const t = i * 50 >= 1000 ? (i * 50 / 1000).toFixed(1) + " km" : i * 50 + " m"; const w = ctx.measureText(t).width + 10;
+    ctx.fillStyle = "#101319e6"; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 10, w, 20, 6); ctx.fill(); ctx.strokeStyle = "#ffd24a"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = "#fff"; ctx.fillText(t, x, y + 4); }
+  const [ex, ey] = toScreen(r.to[0], r.to[1]); const lab = "Stronghold " + (r.d >= 1000 ? (r.d / 1000).toFixed(1) + " km" : r.d + " m"); const lw = ctx.measureText(lab).width + 14;
+  ctx.fillStyle = "#14402bf0"; ctx.beginPath(); ctx.roundRect(ex - lw / 2, ey - 46, lw, 22, 7); ctx.fill(); ctx.strokeStyle = "#5ee08a"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = "#fff"; ctx.fillText(lab, ex, ey - 31);
+  ctx.restore();
+}
+function fitRoute() {
+  const r = score && score.route; if (!r) return; const mx = (r.from[0] + r.to[0]) / 2, mz = (r.from[1] + r.to[1]) / 2;
+  const b = Math.max(Math.abs(r.to[0] - r.from[0]) / (W * 0.7), Math.abs(r.to[1] - r.from[1]) / (H * 0.6), 1);
+  flyTo(mx, mz, clamp(b));
 }
 function drawGrid(wx0, wz0, wx1, wz1) {
   if (st.bpp > 1.3) return; ctx.strokeStyle = "rgba(255,255,255,.09)"; ctx.lineWidth = 1; ctx.beginPath();
@@ -288,7 +317,7 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-setInterval(() => { history.replaceState(null, "", `#s=${st.seed}&v=${st.ver}&d=${st.dim}&x=${Math.round(st.cx)}&z=${Math.round(st.cz)}&b=${st.bpp.toFixed(2)}`); if (find.open && !find.busy) maybeRefreshFind(); if (find.tab === "bio" && ptrs.size === 0 && !anim && !vel) renderPanel(); }, 700);
+setInterval(() => { history.replaceState(null, "", `#s=${st.seed}&v=${st.ver}&d=${st.dim}&x=${Math.round(st.cx)}&z=${Math.round(st.cz)}&b=${st.bpp.toFixed(2)}&l=${KINDS.filter((k) => k.on).map((k) => k.id).join(".")}`); if (find.open && !find.busy) maybeRefreshFind(); if (find.tab === "bio" && ptrs.size === 0 && !anim && !vel) renderPanel(); }, 700);
 
 function flyTo(x, z, bpp) {
   const nb = bpp || st.bpp; let dz = 0;
@@ -426,6 +455,7 @@ function renderPanel() {
   if (find.tab === "layers") renderLayers(el);
   else if (find.tab === "bio") { if (!palette) return; renderBiomes(el); }
   else if (find.tab === "find") renderFind(el);
+  else if (find.tab === "seeds") renderSeeds(el);
   else renderSummary(el);
   if (find.tab !== "bio") el.dataset.tab = find.tab; el.scrollTop = sc;
 }
@@ -459,17 +489,7 @@ function renderSummary(el) {
     ${nether ? '<div class="srow"><b>Portal maths</b><span>Nether x,z = Overworld x,z / 8</span></div><div class="hint">The readout over the map shows the matching Overworld spot for the centre of the screen. Nether biomes are shown at height 64. Fortress and bastion icons mark the structure start chunk.</div>' : '<div class="srow"><b>Main island</b><span>centre 0, 0</span></div><div class="srow"><b>Dragon gateways</b><span>20, ring radius 96</span></div><div class="hint">At high zoom the map shows terrain height: black is void. When zoomed out the main island and the void share one biome, so only the exit portal icon marks the main island. Outer gateways and End cities only generate on the outer islands.</div>'}`;
     return;
   }
-  if (!summary) { el.innerHTML = '<div class="hint">Working it out...</div>'; return; }
-  const sp = summary.sp, v = near(summary.sum[0], sp), r = near(summary.sum[1], sp), s = near(strongholds, sp);
-  const water = /ocean|river|beach/.test(summary.biome); let score = 0; if (v && v.d <= 400) score++; if (r && r.d <= 400) score++; if (!water) score++; if (s && s.d <= 1600) score++;
-  const tag = score >= 4 ? ["Looks good", "good"] : score >= 3 ? ["Decent", "ok"] : ["Meh", "bad"];
-  const row = (n, o) => `<div class="srow"><b>${n}</b>${o ? `<span>${fmt(o.d)} <button class="lnk" data-go="${o.p[0]},${o.p[1]}">show</button></span>` : "<span>none within 2 km</span>"}</div>`;
-  el.innerHTML = `<div class="srow"><b>Manhunt check</b><span class="tag ${tag[1]}">${tag[0]}</span></div>
-  <div class="srow"><b>Spawn</b><span>${sp[0]}, ${sp[1]} &middot; ${pretty(summary.biome)}</span></div>${row("Nearest village", v)}${row("Nearest ruined portal", r)}
-  ${s ? row("Nearest stronghold", s) : '<div class="srow"><b>Nearest stronghold</b><span>finding...</span></div>'}
-  <div class="srow"><b>Villages / portals within 2 km</b><span>${summary.sum[0].length} / ${summary.sum[1].length}</span></div>
-  <div class="hint">Rough guide from spawn. It does not check lava, iron or caves. Java worldgen by cubiomes (MIT). Structure icons mark the chunk the game picks, so the building can sit up to a chunk away.</div>`;
-  el.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { const [x, z] = b.dataset.go.split(",").map(Number); target = { x, z }; flyTo(x, z, Math.min(st.bpp, 6)); }));
+  renderScore(el);
 }
 
 // ---------- form ----------
@@ -481,8 +501,51 @@ $("dice").onclick = () => setWorld(randomSeed(), $("ver").value, false);
 resize();
 const h = new URLSearchParams(location.hash.slice(1));
 st.dim = [0, -1, 1].includes(+h.get("d")) ? +h.get("d") : 0;
+if (h.get("l") !== null) { const on = new Set(h.get("l").split(".")); for (const kd of KINDS) kd.on = on.has(kd.id); }
 const initSeed = h.get("s") || "-4172144997902289642", initVer = MC[h.get("v")] ? h.get("v") : "1.21.3";
 let keep = false; if (h.get("x") !== null && h.get("b")) { st.cx = +h.get("x") || 0; st.cz = +h.get("z") || 0; st.bpp = clamp(+h.get("b") || 4); keep = true; }
 setWorld(parseSeed(initSeed), initVer, keep); pendingView = keep;
 updateDimUI(); renderPanel();
 requestAnimationFrame(frame);
+
+// ---------- Manhunt score ----------
+function renderScore(el) {
+  if (!score) { el.innerHTML = '<div class="hint">Working out the score...</div>'; return; }
+  const sc = score, col = sc.total >= 75 ? "#5ee08a" : sc.total >= 55 ? "#c8e05e" : sc.total >= 35 ? "#e0b04a" : "#e0685c"; const r = sc.route;
+  const walk = r ? Math.round(r.d / 5.6 / 60 * 10) / 10 : 0, nether = r ? Math.round((r.d / 8 / 5.6 + 40) / 60 * 10) / 10 : 0;
+  let h = `<div class="scorehead"><div class="ring" style="--c:${col};--p:${sc.total}"><b>${sc.total}</b><small>/ 100</small></div><div><div class="slabel" style="color:${col}">${sc.label} Manhunt seed</div><div class="hint">Spawn ${sc.spawn[0]}, ${sc.spawn[1]}. Seed ${st.seed}</div></div></div>`;
+  for (const w of sc.rows) h += w.na ? `<div class="srow"><b>${w.name}</b><span>${w.text}</span></div>` : `<div class="srow2"><div><b>${w.name}</b><span>${w.text}</span></div><i class="pts"><u style="width:${Math.round((w.pts / w.max) * 100)}%;background:${w.pts / w.max >= 0.7 ? "#5ee08a" : w.pts / w.max >= 0.35 ? "#e0b04a" : "#e0685c"}"></u><em>${w.pts}/${w.max}</em></i></div>`;
+  if (r) h += `<div class="routebox"><b>Route to the nearest stronghold</b><div class="srow"><b>Straight line</b><span>${r.d >= 1000 ? (r.d / 1000).toFixed(2) + " km" : r.d + " m"}</span></div><div class="srow"><b>Water on the way</b><span>${r.water}% of the line</span></div><div class="srow"><b>Sprint on foot</b><span>about ${walk} min</span></div><div class="srow"><b>Via the Nether (portal travel)</b><span>about ${nether} min</span></div><button id="routebtn" class="bigbtn">${routeOn ? "Hide route on map" : "Show route on map"}</button><div class="hint">Yellow line is land, blue is water or river. Labels every 500 m. It is a straight line: it does not know about lava, ravines or mountains. Times assume 5.6 blocks per second and about 40 s at the portals.</div></div>`;
+  h += `<div class="hint">How the score works: spawn terrain 15, village 15, ruined portal 15, portal beside village 10, stronghold 20, Nether fortress 15, bastion 10 (rescaled if the version lacks one). It only knows structure positions and surface biomes. It does not check iron, lava lakes, loot or village type, so treat it as a quick filter and not a guarantee.</div>`;
+  el.innerHTML = h;
+  const rb = $("routebtn"); if (rb) rb.onclick = () => { routeOn = !routeOn; dirty = true; if (routeOn) fitRoute(); renderPanel(); };
+}
+// ---------- Seed search ----------
+const PRESETS = [["Manhunt friendly", "manhunt friendly seed"], ["Village next to portal", "village next to a ruined portal near spawn"], ["Temple + village at spawn", "desert temple and village at spawn"], ["Mansion near spawn", "woodland mansion within 600 blocks"]];
+function stopSeedSearch(msg) { for (const w of SEEDW) w.postMessage({ t: "seedstop" }); seedUI.running = false; if (msg) seedUI.status = msg; updateSeedResults(); }
+function startSeedSearch() {
+  const c = parse(seedUI.text); seedUI.crit = c; stopSeedSearch(); if (c.error) { seedUI.status = c.error; seedUI.results = []; updateSeedResults(); return; }
+  seedUI.id++; seedUI.results = []; seedUI.tested = 0; seedUI.running = true; seedUI.status = ""; seedUI.t0 = performance.now();
+  for (const w of SEEDW) w.postMessage({ t: "seedsearch", id: seedUI.id, mc: MC[st.ver], crit: c }); updateSeedResults();
+}
+function renderSeeds(el) {
+  if (el.dataset.tab !== "seeds") {
+    el.innerHTML = `<div class="hint">Describe the seed you want in plain words. It tests random seeds for the version selected above (${$("ver").selectedOptions[0].textContent}).</div>
+    <textarea id="sq" rows="2" placeholder="e.g. village next to a ruined portal near spawn" spellcheck="false"></textarea>
+    <div class="chips2">${PRESETS.map((p, i) => `<button data-p="${i}">${p[0]}</button>`).join("")}</div>
+    <button id="sgo" class="bigbtn"></button><div id="sunder"></div><div id="sstat" class="hint"></div><div id="sres"></div>`;
+    const q = $("sq"); q.value = seedUI.text; q.oninput = () => (seedUI.text = q.value);
+    el.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { seedUI.text = PRESETS[+b.dataset.p][1]; q.value = seedUI.text; startSeedSearch(); }));
+    $("sgo").onclick = () => (seedUI.running ? stopSeedSearch("Stopped.") : startSeedSearch());
+  }
+  updateSeedResults();
+}
+function updateSeedResults() {
+  if (find.tab !== "seeds" || !$("sgo")) return; $("sgo").textContent = seedUI.running ? "Stop" : "Search"; $("sgo").classList.toggle("stop", seedUI.running);
+  const c = seedUI.crit; $("sunder").innerHTML = c && !c.error ? `<div class="hint">Looking for: ${describe(c).join("; ")}</div>` : "";
+  const secs = Math.max(1, Math.round((performance.now() - seedUI.t0) / 1000));
+  $("sstat").textContent = seedUI.status || (seedUI.tested ? `Checked ${seedUI.tested.toLocaleString()} seeds${seedUI.running ? " so far" : ""}, ${seedUI.results.length} found${seedUI.running ? ` (${Math.round(seedUI.tested / secs)}/s)` : ""}.` : "");
+  const res = seedUI.results.slice().sort((a, b) => b.score.total - a.score.total); const box = $("sres");
+  box.innerHTML = res.map((r, i) => `<button class="seedrow" data-i="${i}"><span class="sb" style="background:${r.score.total >= 75 ? "#1e5b36" : r.score.total >= 55 ? "#4a5b1e" : r.score.total >= 35 ? "#5b4f1e" : "#5b2323"}">${r.score.total}</span><span class="sd"><b>${r.seed}</b><small>${r.biome} spawn &middot; ${r.parts.join(" &middot; ")}</small></span></button>`).join("");
+  box.querySelectorAll(".seedrow").forEach((b) => (b.onclick = () => { const r = res[+b.dataset.i]; setWorld(r.seed, st.ver, false); setTab("sum"); toast("Loaded seed " + r.seed); }));
+}

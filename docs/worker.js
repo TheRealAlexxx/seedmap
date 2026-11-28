@@ -1,4 +1,5 @@
 import { loadEngine } from "./engine.js";
+import { check, score } from "./finder.js";
 let E = null, epoch = 0, MC = 28, seedStr = "0", role = "tile", DIM = 0;
 const BY = () => (DIM === -1 ? 64 : DIM === 1 ? 0 : 256);
 const TS = 64;
@@ -50,8 +51,22 @@ async function shPump() {
   }
   shActive = false;
 }
+let searchId = 0;
+async function runSearch(m) {
+  const id = m.id; E.init(m.mc, 0n, 0);
+  for (const sc of m.crit.structs) if (!E.supported(sc.k)) { postMessage({ t: "seederr", id, msg: `${sc.label} does not generate in this Minecraft version` }); return; }
+  const buf = new BigInt64Array(25);
+  while (searchId === id) {
+    crypto.getRandomValues(buf);
+    for (let i = 0; i < 25; i++) { const r = check(E, m.mc, buf[i], m.crit); if (r) { r.score = score(E, m.mc, buf[i]); postMessage({ t: "seedhit", id, r }); } }
+    postMessage({ t: "seedprog", id, n: 25 }); await new Promise((r) => setTimeout(r, 0));
+  }
+}
 onmessage = async (ev) => {
   await boot; const m = ev.data;
+  if (m.t === "score") { postMessage({ t: "score", qid: m.qid, r: score(E, m.mc, BigInt(m.seed)) }); return; }
+  if (m.t === "seedsearch") { searchId = m.id; runSearch(m); return; }
+  if (m.t === "seedstop") { searchId = 0; return; }
   if (m.t === "seed") {
     epoch = m.epoch; MC = m.mc; role = m.role; DIM = m.dim || 0; structCache.clear(); E.init(MC, BigInt(m.seed), DIM);
     if (role === "meta") {
