@@ -35,6 +35,9 @@ export async function loadEngine(src) {
       const c = x.sm_strongholds(n); const a = new Int32Array(mem.buffer, x.sm_out(), c * 2); const r = [];
       for (let i = 0; i < c; i++) r.push([a[2 * i], a[2 * i + 1]]); return r;
     },
+    supported: (kind) => !!x.sm_supported(x.sm_structure_id(kind)),
+    gateways() { const n = x.sm_gateways(); const a = new Int32Array(mem.buffer, x.sm_out(), n * 4); const r = []; for (let i = 0; i < n; i++) r.push({ x: a[2 * i], z: a[2 * i + 1], lx: a[40 + 2 * i], lz: a[41 + 2 * i], n: i + 1 }); return r; },
+    endHeight(bx, bz, w, h, sc) { const p = x.sm_endheight(bx, bz, w, h, sc); return p ? new Float32Array(mem.buffer, p, w * h).slice() : null; },
     shReset() { x.sm_sh_reset(); },
     shNext() { if (!x.sm_sh_next()) return null; const a = new Int32Array(mem.buffer, x.sm_out(), 2); return [a[0], a[1]]; },
     spawn() { x.sm_spawn(); const a = new Int32Array(mem.buffer, x.sm_out(), 2); return [a[0], a[1]]; },
