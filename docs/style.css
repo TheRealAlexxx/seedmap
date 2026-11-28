@@ -1,0 +1,39 @@
+:root{--bg:#0f1115;--panel:#181b22ee;--line:#2a2f3a;--text:#e8ebf1;--dim:#8b93a3;--acc:#5ee08a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
+#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;background:#1a1d24}
+#cross{position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;pointer-events:none;opacity:.7}
+#cross:before,#cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 2px #000}
+#cross:before{left:6px;top:0;width:2px;height:14px}#cross:after{top:6px;left:0;height:2px;width:14px}
+#top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 8px 6px;background:linear-gradient(#0f1115ee,#0f111500);pointer-events:none}
+#top>*{pointer-events:auto}
+#seedform{display:flex;gap:6px}
+#seed{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font-size:16px;backdrop-filter:blur(8px)}
+select,button{font:inherit}
+#ver{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:0 6px;font-size:16px}
+#dice,#go{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px}
+#go{background:var(--acc);color:#07140c;border-color:var(--acc);font-weight:700}
+#chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+#chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:999px;padding:5px 11px;font-size:13px;white-space:nowrap;backdrop-filter:blur(8px)}
+.chip.on{color:var(--text);border-color:var(--acc)}
+#readout{position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom) + 58px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;display:flex;flex-direction:column;gap:1px;pointer-events:none}
+#biome{color:var(--dim);font-size:12px}
+#fabs{position:fixed;right:8px;bottom:calc(env(safe-area-inset-bottom) + 58px);display:flex;flex-direction:column;gap:6px}
+#fabs button{width:42px;height:42px;border-radius:12px;background:var(--panel);color:var(--text);border:1px solid var(--line);font-size:20px;backdrop-filter:blur(8px)}
+#sheet{position:fixed;left:0;right:0;bottom:0;padding:0 8px calc(env(safe-area-inset-bottom) + 8px)}
+#sheetbtn{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px;font-weight:600;backdrop-filter:blur(8px)}
+#sheetbody{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:6px;padding:10px 12px;max-height:46vh;overflow:auto;backdrop-filter:blur(10px)}
+#sheetbody h4{margin:0 0 6px;font-size:14px}
+#sheetbody .row{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px solid var(--line);font-size:14px}
+#sheetbody .row b{font-weight:600}
+#sheetbody .row span{color:var(--dim);text-align:right}
+#sheetbody button.lnk{background:none;border:0;color:var(--acc);padding:0;font-size:14px;text-align:right}
+.tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;margin-left:6px}
+.good{background:#1e5b36}.ok{background:#5b4f1e}.bad{background:#5b2323}
+#pop{position:fixed;z-index:5;background:#101319;border:1px solid var(--acc);border-radius:12px;padding:8px 10px;font-size:14px;transform:translate(-50%,calc(-100% - 14px));min-width:150px;box-shadow:0 6px 24px #0008}
+#pop b{display:block}#pop small{color:var(--dim)}
+#pop button{margin-top:6px;margin-right:6px;background:#232834;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px}
+#toast{position:fixed;left:50%;top:110px;transform:translateX(-50%);background:#101319;border:1px solid var(--line);padding:8px 14px;border-radius:10px;font-size:14px;z-index:9}
+#note{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 104px);font-size:10px;color:#ffffff66;pointer-events:none}
+[hidden]{display:none!important}

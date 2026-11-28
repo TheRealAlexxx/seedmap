@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>seedmap: a clean Minecraft seed map</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="map"></canvas>
+<div id="cross"></div>
+<header id="top">
+  <form id="seedform" autocomplete="off">
+    <input id="seed" inputmode="text" placeholder="Seed (number or text)" spellcheck="false" aria-label="Seed">
+    <select id="ver" aria-label="Version">
+      <option value="1.21">1.21</option><option value="1.20">1.20</option><option value="1.19">1.19</option>
+      <option value="1.18">1.18</option><option value="1.17">1.17</option><option value="1.16">1.16</option>
+      <option value="1.14">1.14</option><option value="1.12">1.12</option><option value="1.8">1.8</option>
+    </select>
+    <button type="button" id="dice" title="Random seed" aria-label="Random seed">&#127922;</button>
+    <button type="submit" id="go">Go</button>
+  </form>
+  <div id="chips"></div>
+</header>
+<div id="readout"><span id="coords">0, 0</span><span id="biome"></span></div>
+<div id="fabs">
+  <button id="zin" aria-label="Zoom in">+</button>
+  <button id="zout" aria-label="Zoom out">&minus;</button>
+  <button id="home" aria-label="Go to spawn">&#127968;</button>
+  <button id="share" aria-label="Copy link">&#128279;</button>
+</div>
+<div id="pop" hidden></div>
+<section id="sheet">
+  <button id="sheetbtn">Manhunt check</button>
+  <div id="sheetbody" hidden></div>
+</section>
+<div id="toast" hidden></div>
+<div id="note">Java Edition only for now. Cubiomes (MIT).</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
