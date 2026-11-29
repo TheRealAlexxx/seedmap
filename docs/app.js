@@ -158,7 +158,7 @@ function onMsg(w, m) {
     case "gates": gates = m.p; dirty = true; break;
     case "summary": summary = m; if (find.tab === "sum") renderPanel(); break;
     case "slime": slime = { cx0: m.cx0, cz0: m.cz0, w: m.w, h: m.h, a: m.a }; slimePend = false; dirty = true; break;
-    case "biomeAt": if (popFor && popFor.id === m.id) { popFor.biome = pretty(m.name); popFor.vt = variantText(popFor.kd, m.v, m.vb); fillPop(); } break;
+    case "biomeAt": if (popFor && popFor.id === m.id) { popFor.biome = pretty(m.name); window.__bn = m.name || ""; popFor.vt = variantText(popFor.kd, m.v, m.vb); fillPop(); } break;
     case "nearest": if (m.qid === find.qid) { find.rows[KBYK[m.kind].id] = { list: m.list, i: 0 }; if (find.tab === "find") renderPanel(); } break;
     case "foundBiome": if (m.qid === find.bq) { find.biome = m.r ? { ...m.r, id: m.id } : { none: true, id: m.id }; if (find.tab === "find") renderPanel(); } break;
   }
@@ -378,11 +378,13 @@ function tap(px, py) {
   fillPop();
 }
 function variantText(kd, v, vb) {
-  if (!kd || !v) return ""; const o = [];
+  const o = []; const bn = (vb2 => vb2)(window.__bn || "");
   const b = vb ? pretty(vb) : ""; const biomeTag = { village: { plains: "Plains", desert: "Desert", savanna: "Savanna", snowy_plains: "Snowy", taiga: "Taiga" } };
-  if (kd.id === "village") { if (b) o.push(b[0].toUpperCase() + b.slice(1) + " village"); if (v & 1) o.push("zombie (abandoned)"); }
+  if (!kd) return ""; if (kd.id === "village") { if (b) o.push(b[0].toUpperCase() + b.slice(1) + " village"); if (v & 1) o.push("zombie (abandoned)"); }
   else if (kd.id === "portal" || kd.id === "portal_n") { if (v & 2) o.push("giant"); if (v & 4) o.push("underground"); if (v & 8) o.push("air pocket"); }
-  else if (kd.id === "igloo") { if (v & 16) o.push("has a basement"); }
+  else if (kd && kd.id === "wreck") o.push(/beach/.test(bn) ? "Beached shipwreck" : "Ocean shipwreck");
+  else if (kd && kd.id === "ruin") o.push(/warm|lukewarm/.test(bn) ? "Warm ocean ruin" : "Cold ocean ruin");
+  else if (kd && kd.id === "igloo") { if (v & 16) o.push("has a basement"); }
   return o.join(", ");
 }
 function fillPop() {
