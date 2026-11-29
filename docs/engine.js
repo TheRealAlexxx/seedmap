@@ -42,5 +42,6 @@ export async function loadEngine(src) {
     shNext() { if (!x.sm_sh_next()) return null; const a = new Int32Array(mem.buffer, x.sm_out(), 2); return [a[0], a[1]]; },
     spawn() { x.sm_spawn(); const a = new Int32Array(mem.buffer, x.sm_out(), 2); return [a[0], a[1]]; },
     biomeAt: (bx, y, bz) => x.sm_biome_at(bx, y, bz),
+    variant: (kind, bx, bz) => x.sm_variant(x.sm_structure_id(kind), bx, bz),
   };
 }

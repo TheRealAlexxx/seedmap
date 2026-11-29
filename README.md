@@ -49,3 +49,7 @@ MIT. cubiomes is Copyright (c) 2020 Cubitect, also MIT (see `vendor/LICENSE`).
 - Seeds tab: describe a seed in plain words (village next to a ruined portal near spawn). Random sampling, Java only.
 - Score tab: Manhunt score with reasons, plus a straight-line route from spawn to the nearest stronghold. The score is a heuristic: it ignores iron, lava, loot and village type. The route ignores terrain.
 - Layer toggles are saved in the share link.
+
+## Added in v5
+- Tapping a structure shows its kind where cubiomes can tell (village biome type, zombie village, giant/underground/air-pocket portal, igloo basement).
+- Camera button saves the map as a PNG with seed, version, dimension and centre stamped on. Java only: Bedrock is not supported.

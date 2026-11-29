@@ -146,3 +146,11 @@ EXPORT float *sm_endheight(int x, int z, int w, int h, int scale) {
     if (mapEndSurfaceHeight(ebuf, &g.en, &snEnd, x, z, w, h, scale, 0) != 0) return 0;
     return ebuf;
 }
+
+/* structure variant at a block position: bit0 abandoned, bit1 giant, bit2 underground, bit3 air pocket, bit4 basement; bits 8+ = biome id + 1 (0 = none) */
+EXPORT int sm_variant(int type, int x, int z) {
+    StructureVariant sv;
+    int bid = getBiomeAt(&g, 1, x, 63, z);
+    if (!getVariant(&sv, type, cur_mc, cur_seed, x, z, bid)) return 0;
+    return (sv.abandoned) | (sv.giant << 1) | (sv.underground << 2) | (sv.airpocket << 3) | (sv.basement << 4) | ((sv.biome >= 0 ? sv.biome + 1 : 0) << 8);
+}

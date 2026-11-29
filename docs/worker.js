@@ -106,7 +106,7 @@ onmessage = async (ev) => {
   } else if (m.t === "slime") {
     const a = E.slime(m.cx0, m.cz0, m.w, m.h); postMessage({ t: "slime", epoch, cx0: m.cx0, cz0: m.cz0, w: m.w, h: m.h, a }, a ? [a.buffer] : []);
   } else if (m.t === "biomeAt") {
-    postMessage({ t: "biomeAt", epoch, id: m.id, x: m.x, z: m.z, name: E.name(E.biomeAt(m.x, BY(), m.z)) });
+    postMessage({ t: "biomeAt", epoch, id: m.id, x: m.x, z: m.z, name: E.name(E.biomeAt(m.x, BY(), m.z)), v: m.k === undefined ? 0 : E.variant(m.k, m.x, m.z), vb: m.k === undefined ? "" : (() => { const v = E.variant(m.k, m.x, m.z) >> 8; return v ? E.name(v - 1) : ""; })() });
   } else if (m.t === "nearest") {
     const out = {}; for (const k of m.kinds) { out[k] = nearest(k, m.x, m.z, m.n || 1, m.maxR || 40000); postMessage({ t: "nearest", epoch, qid: m.qid, kind: k, list: out[k] }); }
     postMessage({ t: "nearestDone", epoch, qid: m.qid });

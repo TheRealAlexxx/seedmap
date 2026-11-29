@@ -158,7 +158,7 @@ function onMsg(w, m) {
     case "gates": gates = m.p; dirty = true; break;
     case "summary": summary = m; if (find.tab === "sum") renderPanel(); break;
     case "slime": slime = { cx0: m.cx0, cz0: m.cz0, w: m.w, h: m.h, a: m.a }; slimePend = false; dirty = true; break;
-    case "biomeAt": if (popFor && popFor.id === m.id) { popFor.biome = pretty(m.name); fillPop(); } break;
+    case "biomeAt": if (popFor && popFor.id === m.id) { popFor.biome = pretty(m.name); popFor.vt = variantText(popFor.kd, m.v, m.vb); fillPop(); } break;
     case "nearest": if (m.qid === find.qid) { find.rows[KBYK[m.kind].id] = { list: m.list, i: 0 }; if (find.tab === "find") renderPanel(); } break;
     case "foundBiome": if (m.qid === find.bq) { find.biome = m.r ? { ...m.r, id: m.id } : { none: true, id: m.id }; if (find.tab === "find") renderPanel(); } break;
   }
@@ -358,6 +358,13 @@ canvas.addEventListener("wheel", (e) => { e.preventDefault(); zoomAt(Math.exp(e.
 canvas.addEventListener("dblclick", (e) => { const [wx, wz] = toWorld(e.clientX, e.clientY); flyTo(wx, wz, clamp(st.bpp * 0.5)); });
 $("zin").onclick = () => flyTo(st.cx, st.cz, clamp(st.bpp * 0.5)); $("zout").onclick = () => flyTo(st.cx, st.cz, clamp(st.bpp * 2));
 $("home").onclick = () => flyTo(st.spawn[0], st.spawn[1], Math.min(st.bpp, 4));
+$("snap").onclick = () => {
+  const c = document.createElement("canvas"); c.width = canvas.width; c.height = canvas.height; const x = c.getContext("2d"); x.drawImage(canvas, 0, 0);
+  const s = c.width / W; const dn = st.dim === 0 ? "Overworld" : st.dim === -1 ? "Nether" : "The End";
+  const txt = `Seed ${st.seed} · Java ${st.ver} · ${dn} · ${Math.round(st.cx)}, ${Math.round(st.cz)}`;
+  let fs = 13; x.font = `600 ${fs * s}px sans-serif`; while (x.measureText(txt).width > c.width - 40 * s && fs > 7) { fs -= 0.5; x.font = `600 ${fs * s}px sans-serif`; } const w = x.measureText(txt).width + 20 * s; x.fillStyle = "rgba(10,14,22,.78)"; x.fillRect(8 * s, c.height - 34 * s, w, 26 * s); x.fillStyle = "#fff"; x.fillText(txt, 18 * s, c.height - 16 * s);
+  c.toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `seedmap-${st.seed}.png`; a.click(); toast("Picture saved"); }, "image/png");
+};
 $("share").onclick = async () => { try { await navigator.clipboard.writeText(location.href); toast("Link copied"); } catch (e) { toast("Copy the link from the address bar"); } };
 
 // ---------- popup ----------
@@ -367,13 +374,21 @@ function tap(px, py) {
   const id = "pop" + Math.random(); const [wx, wz] = toWorld(px, py); const bid = biomeIdAt(wx, wz);
   if (best) popFor = { id, x: best.x, z: best.z, label: best.label, kd: best.kd, biome: "", sx: best.sx, sy: best.sy };
   else popFor = { id, x: Math.round(wx), z: Math.round(wz), label: "Location", kd: null, biome: bid >= 0 ? pretty(names[bid]) : "", sx: px, sy: py };
-  if (best) META.postMessage({ t: "biomeAt", epoch: st.epoch, id, x: popFor.x, z: popFor.z });
+  if (best) META.postMessage({ t: "biomeAt", epoch: st.epoch, id, x: popFor.x, z: popFor.z, k: best.kd.k });
   fillPop();
+}
+function variantText(kd, v, vb) {
+  if (!kd || !v) return ""; const o = [];
+  const b = vb ? pretty(vb) : ""; const biomeTag = { village: { plains: "Plains", desert: "Desert", savanna: "Savanna", snowy_plains: "Snowy", taiga: "Taiga" } };
+  if (kd.id === "village") { if (b) o.push(b[0].toUpperCase() + b.slice(1) + " village"); if (v & 1) o.push("zombie (abandoned)"); }
+  else if (kd.id === "portal" || kd.id === "portal_n") { if (v & 2) o.push("giant"); if (v & 4) o.push("underground"); if (v & 8) o.push("air pocket"); }
+  else if (kd.id === "igloo") { if (v & 16) o.push("has a basement"); }
+  return o.join(", ");
 }
 function fillPop() {
   const p = popFor; if (!p) return; const el = $("pop"); el.hidden = false;
   const d = Math.round(Math.hypot(p.x - st.spawn[0], p.z - st.spawn[1])); const oth = st.dim === 0 ? `Nether ${Math.round(p.x / 8)}, ${Math.round(p.z / 8)}` : st.dim === -1 ? `Overworld ${p.x * 8}, ${p.z * 8}` : "";
-  el.innerHTML = `<div class="ph">${p.kd ? '<canvas id="pic" width="30" height="30"></canvas>' : ""}<div><b>${p.label}</b><small>x ${p.x}, z ${p.z}${p.biome ? " &middot; " + p.biome : ""}</small><small>${oth ? oth + " &middot; " : ""}${d} blocks from ${st.dim === 0 ? "spawn" : "0, 0"}</small></div></div><div class="pb"><button data-a="tp">Copy /tp</button><button data-a="xz">Copy x z</button><button data-a="pin">${target && target.x === p.x && target.z === p.z ? "Unpin" : "Pin"}</button></div>`;
+  el.innerHTML = `<div class="ph">${p.kd ? '<canvas id="pic" width="30" height="30"></canvas>' : ""}<div><b>${p.label}</b>${p.vt ? `<small class="vt">${p.vt}</small>` : ""}<small>x ${p.x}, z ${p.z}${p.biome ? " &middot; " + p.biome : ""}</small><small>${oth ? oth + " &middot; " : ""}${d} blocks from ${st.dim === 0 ? "spawn" : "0, 0"}</small></div></div><div class="pb"><button data-a="tp">Copy /tp</button><button data-a="xz">Copy x z</button><button data-a="pin">${target && target.x === p.x && target.z === p.z ? "Unpin" : "Pin"}</button></div>`;
   if (p.kd) { const c = $("pic").getContext("2d"); const sp = sprite(p.kd.id, p.kd.color, 26, 1); c.drawImage(sp, 0, 0, 30, 30); }
   el.style.left = Math.min(Math.max(p.sx, 120), W - 120) + "px"; el.style.top = Math.max(p.sy, 190) + "px";
 }
