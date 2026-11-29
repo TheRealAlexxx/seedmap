@@ -451,16 +451,16 @@ function setDim(d) {
 }
 document.querySelectorAll("#dims button").forEach((b) => (b.onclick = () => setDim(+b.dataset.dim)));
 
-function maybeRefreshFind() { if (!find.origin) return refreshFind(); const d = Math.hypot(find.origin[0] - st.cx, find.origin[1] - st.cz); if (d > 700 * (st.dim === -1 ? 0.2 : 1) && !anim && !vel && ptrs.size === 0) refreshFind(); }
+function maybeRefreshFind() { if (!find.origin) return refreshFind(); if (target && target.kind && find.rows[target.kind] && Math.hypot(target.x - st.cx, target.z - st.cz) < 150 * Math.max(1, st.bpp)) return; const d = Math.hypot(find.origin[0] - st.cx, find.origin[1] - st.cz); if (d > 700 * (st.dim === -1 ? 0.2 : 1) && !anim && !vel && ptrs.size === 0) refreshFind(); }
 function refreshFind() {
-  if (!palette) return; find.origin = [Math.round(st.cx), Math.round(st.cz)]; find.qid++; find.rows = {}; find.busy = true;
+  if (!palette) return; find.origin = [Math.round(st.cx), Math.round(st.cz)]; find.qid++; find.rows = {}; find.busy = true; find.stopped = false;
   const kinds = FIND_BY_DIM[st.dim].filter((id) => KBY[id].k !== undefined && supported(KBY[id])).map((id) => KBY[id].k);
-  SEARCH.postMessage({ t: "nearest", epoch: st.epoch, qid: find.qid, kinds, x: find.origin[0], z: find.origin[1], n: 3, maxR: st.dim === 0 ? 40000 : 20000 });
+  SEARCH.postMessage({ t: "nearest", epoch: st.epoch, qid: find.qid, kinds, x: find.origin[0], z: find.origin[1], n: 40, maxR: st.dim === 0 ? 40000 : 20000 });
   findRowFromStrongholds(); renderPanel(); setTimeout(() => (find.busy = false), 800);
 }
 function findRowFromStrongholds() {
   if (st.dim !== 0 || !find.origin || !strongholds.length) return; const [ox, oz] = find.origin;
-  const list = strongholds.map((p) => ({ x: p[0], z: p[1], d: Math.round(Math.hypot(p[0] - ox, p[1] - oz)) })).sort((a, b) => a.d - b.d).slice(0, 3);
+  const list = strongholds.map((p) => ({ x: p[0], z: p[1], d: Math.round(Math.hypot(p[0] - ox, p[1] - oz)) })).sort((a, b) => a.d - b.d).slice(0, 40);
   find.rows.stronghold = { list, i: 0, partial: strongholds.length < 128 };
 }
 const compass = (dx, dz) => ["E", "SE", "S", "SW", "W", "NW", "N", "NE"][Math.round(((Math.atan2(dz, dx) * 180) / Math.PI + 360) % 360 / 45) % 8];
@@ -476,15 +476,19 @@ function renderPanel() {
 }
 function renderFind(el) {
   const o = find.origin || [Math.round(st.cx), Math.round(st.cz)];
-  let h = `<div class="hint">Nearest to map centre (${o[0]}, ${o[1]}). Tap a row to fly there, tap again for the next one.</div>`;
+  let h = `<div class="hint">Nearest to map centre (${o[0]}, ${o[1]}). Tap a row to fly there, tap again for the next one (nearest first, up to 40), or use the arrow for the previous.${Object.keys(find.rows).length < FIND_BY_DIM[st.dim].filter((i) => supported(KBY[i])).length && !find.stopped ? ' <button id="fstop" class="fstop">Stop</button>' : ""}</div>`;
   for (const id of FIND_BY_DIM[st.dim]) {
     const kd = KBY[id]; if (!supported(kd)) continue; const row = find.rows[id]; const it = row && row.list[row.i];
-    const right = row ? (it ? `${fmt(it.d)} <i>${compass(it.x - o[0], it.z - o[1])}</i>${row.list.length > 1 ? ` <em>${row.i + 1}/${row.list.length}</em>` : ""}` : "none in range") : "searching...";
-    h += `<button class="frow" data-k="${id}"><span class="fi" data-i="${id}"></span><b>${kd.one}</b><span class="fr">${right}</span></button>`;
+    const right = row ? (it ? `${fmt(it.d)} <i>${compass(it.x - o[0], it.z - o[1])}</i>${row.list.length > 1 ? ` <em>${row.i + 1}/${row.list.length}</em>` : ""}` : "none in range") : (find.stopped ? "stopped" : "searching...");
+    h += `<div class="fwrap">${row && row.list.length > 1 ? `<button class="fprev" data-p="${id}" aria-label="Previous">&lsaquo;</button>` : ""}<button class="frow" data-k="${id}"><span class="fi" data-i="${id}"></span><b>${kd.one}</b><span class="fr">${right}</span></button></div>`;
   }
   h += `<div class="fbio"><b>Find a biome</b><div><select id="fbsel2"></select><button id="fbgo">Find</button></div>${find.biome ? (find.biome.none ? '<div class="hint">Not found within 12 km.</div>' : `<button class="frow" data-bio="1"><b>${pretty(names[find.biome.id])}</b><span class="fr">${fmt(find.biome.d)} <i>${compass(find.biome.x - o[0], find.biome.z - o[1])}</i></span></button>`) : ""}</div>`;
   el.innerHTML = h;
   el.querySelectorAll(".fi").forEach((s) => s.appendChild(drawIcon(KBY[s.dataset.i], 26)));
+  el.querySelectorAll(".fprev").forEach((b) => (b.onclick = () => {
+    const row = find.rows[b.dataset.p]; if (!row) return; row.i = (row.i - 1 + row.list.length) % row.list.length; const it = row.list[row.i]; target = { x: it.x, z: it.z, kind: b.dataset.p }; flyTo(it.x, it.z, Math.min(st.bpp, 6)); renderPanel();
+  }));
+  const fst = $("fstop"); if (fst) fst.onclick = () => { find.qid++; find.stopped = true; renderPanel(); };
   el.querySelectorAll(".frow[data-k]").forEach((b) => (b.onclick = () => {
     const row = find.rows[b.dataset.k]; if (!row || !row.list.length) return;
     if (target && target.kind === b.dataset.k) row.i = (row.i + 1) % row.list.length; const it = row.list[row.i]; target = { x: it.x, z: it.z, kind: b.dataset.k };
